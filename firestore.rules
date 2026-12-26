@@ -1,0 +1,295 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---- Shared Security Primitives ----
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+    function incoming() {
+      return request.resource.data;
+    }
+    function existing() {
+      return resource.data;
+    }
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+    function isAdmin() {
+      return isSignedIn() && (
+        (request.auth.token.email_verified == true && request.auth.token.email == 'srisaraswathi717@gmail.com') ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+    function isApprovedDealer() {
+      return isSignedIn() &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.dealerStatus == 'APPROVED';
+    }
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+    function isOptionalString(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    // ---- Validation Helpers ----
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+        data.email is string && data.email.size() <= 120 &&
+        isOptionalString(data, 'phone', 25) &&
+        isOptionalString(data, 'address', 240) &&
+        data.role in ['CUSTOMER', 'DEALER', 'ADMIN'] &&
+        data.dealerStatus in ['NONE', 'PENDING', 'APPROVED', 'REJECTED'] &&
+        isOptionalString(data, 'businessName', 120) &&
+        isOptionalString(data, 'gstNumber', 30) &&
+        data.dailyGoalMl is int && data.dailyGoalMl >= 500 && data.dailyGoalMl <= 20000 &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidPurifier(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.modelName is string && data.modelName.size() >= 1 && data.modelName.size() <= 100 &&
+        data.locationLabel is string && data.locationLabel.size() >= 1 && data.locationLabel.size() <= 60 &&
+        data.tdsIn is int && data.tdsIn >= 0 && data.tdsIn <= 5000 &&
+        data.tdsOut is int && data.tdsOut >= 0 && data.tdsOut <= 2000 &&
+        (data.phLevel is float || data.phLevel is int) && data.phLevel >= 0 && data.phLevel <= 14 &&
+        data.tankLevelPct is int && data.tankLevelPct >= 0 && data.tankLevelPct <= 100 &&
+        data.sedimentPct is int && data.sedimentPct >= 0 && data.sedimentPct <= 100 &&
+        data.carbonPct is int && data.carbonPct >= 0 && data.carbonPct <= 100 &&
+        data.roMembranePct is int && data.roMembranePct >= 0 && data.roMembranePct <= 100 &&
+        data.uvLampPct is int && data.uvLampPct >= 0 && data.uvLampPct <= 100 &&
+        data.mineralPct is int && data.mineralPct >= 0 && data.mineralPct <= 100 &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidWaterLog(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.dateKey is string && data.dateKey.size() == 10 && data.dateKey.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
+        data.consumedMl is int && data.consumedMl >= 0 && data.consumedMl <= 50000 &&
+        data.tdsOut is int && data.tdsOut >= 0 && data.tdsOut <= 2000 &&
+        data.tdsIn is int && data.tdsIn >= 0 && data.tdsIn <= 5000 &&
+        (data.phLevel is float || data.phLevel is int) && data.phLevel >= 0 && data.phLevel <= 14 &&
+        isOptionalString(data, 'note', 200) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidCartItem(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.productId is string && data.productId.size() >= 1 && data.productId.size() <= 60 &&
+        data.productName is string && data.productName.size() >= 1 && data.productName.size() <= 120 &&
+        data.category is string && data.category.size() >= 1 && data.category.size() <= 40 &&
+        data.unitPriceInr is int && data.unitPriceInr >= 1 && data.unitPriceInr <= 500000 &&
+        data.mrpInr is int && data.mrpInr >= 1 && data.mrpInr <= 600000 &&
+        data.wholesalePriceInr is int && data.wholesalePriceInr >= 1 && data.wholesalePriceInr <= 500000 &&
+        data.quantity is int && data.quantity >= 1 && data.quantity <= 500 &&
+        data.bulkOrder is bool &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidOrder(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 100 &&
+        data.customerEmail is string && data.customerEmail.size() <= 120 &&
+        data.orderType in ['CUSTOMER', 'DEALER_BULK'] &&
+        data.itemsSummary is string && data.itemsSummary.size() >= 1 && data.itemsSummary.size() <= 1000 &&
+        data.itemCount is int && data.itemCount >= 1 && data.itemCount <= 5000 &&
+        data.totalInr is int && data.totalInr >= 1 && data.totalInr <= 10000000 &&
+        data.shippingAddress is string && data.shippingAddress.size() >= 1 && data.shippingAddress.size() <= 240 &&
+        data.paymentMethod in ['RAZORPAY_TEST', 'UPI_TEST', 'COD'] &&
+        isOptionalString(data, 'paymentRef', 100) &&
+        data.status in ['PLACED', 'CONFIRMED', 'SHIPPED', 'DELIVERED', 'CANCELLED'] &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidServiceBooking(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 100 &&
+        data.phone is string && data.phone.size() >= 5 && data.phone.size() <= 25 &&
+        data.address is string && data.address.size() >= 1 && data.address.size() <= 240 &&
+        data.serviceType in ['INSTALLATION', 'FILTER_REPLACEMENT', 'RO_REPAIR', 'AMC_CHECKUP', 'TDS_CALIBRATION'] &&
+        data.purifierModel is string && data.purifierModel.size() >= 1 && data.purifierModel.size() <= 100 &&
+        data.preferredDate is string && data.preferredDate.size() >= 1 && data.preferredDate.size() <= 30 &&
+        data.preferredSlot is string && data.preferredSlot.size() >= 1 && data.preferredSlot.size() <= 40 &&
+        isOptionalString(data, 'notes', 300) &&
+        data.status in ['REQUESTED', 'ASSIGNED', 'COMPLETED', 'CANCELLED'] &&
+        isOptionalString(data, 'technicianNote', 300) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    // ---- Admins Registry (Read-only from clients) ----
+    match /admins/{adminUid} {
+      allow get: if isValidId(adminUid) && (isOwner(adminUid) || isAdmin());
+      allow list, create, update, delete: if false;
+    }
+
+    // ---- Users & Profiles ----
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isValidId(userId) &&
+        isOwner(userId) &&
+        incoming().userId == request.auth.uid &&
+        incoming().keys().hasAll(['userId', 'displayName', 'email', 'role', 'dealerStatus', 'dailyGoalMl', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'displayName', 'email', 'phone', 'address', 'role', 'dealerStatus', 'businessName', 'gstNumber', 'dailyGoalMl', 'createdAt', 'updatedAt']) &&
+        isValidUserProfile(incoming()) &&
+        (
+          (incoming().role == 'CUSTOMER' && incoming().dealerStatus == 'NONE') ||
+          isAdmin()
+        );
+
+      allow update: if isValidId(userId) &&
+        isValidUserProfile(incoming()) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt && (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'phone', 'address', 'role', 'dealerStatus', 'businessName', 'gstNumber', 'dailyGoalMl', 'updatedAt'])) ||
+          (isOwner(userId) && incoming().role == existing().role && incoming().dealerStatus == existing().dealerStatus &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'phone', 'address', 'dailyGoalMl', 'updatedAt'])) ||
+          (isOwner(userId) && incoming().role == existing().role &&
+            existing().dealerStatus in ['NONE', 'REJECTED'] && incoming().dealerStatus == 'PENDING' &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['dealerStatus', 'businessName', 'gstNumber', 'phone', 'updatedAt']))
+        );
+
+      allow delete: if isValidId(userId) && isAdmin();
+
+      // ---- User Purifiers ----
+      match /purifiers/{purifierId} {
+        allow get: if isValidId(userId) && isValidId(purifierId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId);
+
+        allow create: if isValidId(userId) && isValidId(purifierId) &&
+          isOwner(userId) &&
+          incoming().userId == request.auth.uid &&
+          incoming().keys().hasAll(['userId', 'modelName', 'locationLabel', 'tdsIn', 'tdsOut', 'phLevel', 'tankLevelPct', 'sedimentPct', 'carbonPct', 'roMembranePct', 'uvLampPct', 'mineralPct', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'modelName', 'locationLabel', 'tdsIn', 'tdsOut', 'phLevel', 'tankLevelPct', 'sedimentPct', 'carbonPct', 'roMembranePct', 'uvLampPct', 'mineralPct', 'createdAt', 'updatedAt']) &&
+          isValidPurifier(incoming());
+
+        allow update: if isValidId(userId) && isValidId(purifierId) &&
+          isOwner(userId) &&
+          isValidPurifier(incoming()) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['modelName', 'locationLabel', 'tdsIn', 'tdsOut', 'phLevel', 'tankLevelPct', 'sedimentPct', 'carbonPct', 'roMembranePct', 'uvLampPct', 'mineralPct', 'updatedAt']);
+
+        allow delete: if isValidId(userId) && isValidId(purifierId) && isOwner(userId);
+      }
+
+      // ---- User Water Logs ----
+      match /water_logs/{logId} {
+        allow get: if isValidId(userId) && isValidId(logId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId);
+
+        allow create: if isValidId(userId) && isValidId(logId) &&
+          isOwner(userId) &&
+          incoming().userId == request.auth.uid &&
+          incoming().keys().hasAll(['userId', 'dateKey', 'consumedMl', 'tdsOut', 'tdsIn', 'phLevel', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'dateKey', 'consumedMl', 'tdsOut', 'tdsIn', 'phLevel', 'note', 'createdAt', 'updatedAt']) &&
+          isValidWaterLog(incoming());
+
+        allow update: if isValidId(userId) && isValidId(logId) &&
+          isOwner(userId) &&
+          isValidWaterLog(incoming()) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['dateKey', 'consumedMl', 'tdsOut', 'tdsIn', 'phLevel', 'note', 'updatedAt']);
+
+        allow delete: if isValidId(userId) && isValidId(logId) && isOwner(userId);
+      }
+
+      // ---- User Shopping Cart ----
+      match /cart/{cartItemId} {
+        allow get: if isValidId(userId) && isValidId(cartItemId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId);
+
+        allow create: if isValidId(userId) && isValidId(cartItemId) &&
+          isOwner(userId) &&
+          incoming().userId == request.auth.uid &&
+          incoming().keys().hasAll(['userId', 'productId', 'productName', 'category', 'unitPriceInr', 'mrpInr', 'wholesalePriceInr', 'quantity', 'bulkOrder', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'productId', 'productName', 'category', 'unitPriceInr', 'mrpInr', 'wholesalePriceInr', 'quantity', 'bulkOrder', 'createdAt', 'updatedAt']) &&
+          isValidCartItem(incoming());
+
+        allow update: if isValidId(userId) && isValidId(cartItemId) &&
+          isOwner(userId) &&
+          isValidCartItem(incoming()) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['unitPriceInr', 'quantity', 'bulkOrder', 'updatedAt']);
+
+        allow delete: if isValidId(userId) && isValidId(cartItemId) && isOwner(userId);
+      }
+    }
+
+    // ---- Top-Level Orders ----
+    match /orders/{orderId} {
+      allow get: if isValidId(orderId) && isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+
+      allow create: if isValidId(orderId) &&
+        isSignedIn() &&
+        incoming().userId == request.auth.uid &&
+        incoming().keys().hasAll(['userId', 'customerName', 'customerEmail', 'orderType', 'itemsSummary', 'itemCount', 'totalInr', 'shippingAddress', 'paymentMethod', 'status', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'customerName', 'customerEmail', 'orderType', 'itemsSummary', 'itemCount', 'totalInr', 'shippingAddress', 'paymentMethod', 'paymentRef', 'status', 'createdAt', 'updatedAt']) &&
+        incoming().status == 'PLACED' &&
+        isValidOrder(incoming()) &&
+        (incoming().orderType == 'CUSTOMER' || isApprovedDealer() || isAdmin());
+
+      allow update: if isValidId(orderId) &&
+        isSignedIn() &&
+        isValidOrder(incoming()) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt && (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'paymentRef', 'updatedAt'])) ||
+          (existing().userId == request.auth.uid &&
+            existing().status == 'PLACED' &&
+            incoming().status == 'CANCELLED' &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']))
+        );
+
+      allow delete: if isValidId(orderId) && isAdmin();
+    }
+
+    // ---- Top-Level Service Bookings ----
+    match /service_bookings/{bookingId} {
+      allow get: if isValidId(bookingId) && isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+
+      allow create: if isValidId(bookingId) &&
+        isSignedIn() &&
+        incoming().userId == request.auth.uid &&
+        incoming().keys().hasAll(['userId', 'customerName', 'phone', 'address', 'serviceType', 'purifierModel', 'preferredDate', 'preferredSlot', 'status', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'customerName', 'phone', 'address', 'serviceType', 'purifierModel', 'preferredDate', 'preferredSlot', 'notes', 'status', 'technicianNote', 'createdAt', 'updatedAt']) &&
+        incoming().status == 'REQUESTED' &&
+        isValidServiceBooking(incoming());
+
+      allow update: if isValidId(bookingId) &&
+        isSignedIn() &&
+        isValidServiceBooking(incoming()) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt && (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'technicianNote', 'updatedAt'])) ||
+          (existing().userId == request.auth.uid &&
+            existing().status in ['REQUESTED', 'ASSIGNED'] &&
+            incoming().status == 'CANCELLED' &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']))
+        );
+
+      allow delete: if isValidId(bookingId) && isAdmin();
+    }
+  }
+}

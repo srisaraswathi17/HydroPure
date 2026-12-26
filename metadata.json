@@ -1,0 +1,6 @@
+{
+  "name": "HydroPure",
+  "description": "Smart water purifier monitor and e-commerce app tracking TDS water quality, filter life, daily consumption, 50+ purifiers and spares, dealer wholesale ordering, service booking, and admin management.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

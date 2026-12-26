@@ -1,0 +1,150 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "User profile, role, dealer approval status, and hydration goal.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID owning this profile." },
+        "displayName": { "type": "string", "description": "Display name." },
+        "email": { "type": "string", "description": "User email address." },
+        "phone": { "type": "string", "description": "Contact phone number." },
+        "address": { "type": "string", "description": "Default delivery/service address." },
+        "role": { "type": "string", "enum": ["CUSTOMER", "DEALER", "ADMIN"] },
+        "dealerStatus": { "type": "string", "enum": ["NONE", "PENDING", "APPROVED", "REJECTED"] },
+        "businessName": { "type": "string", "description": "Dealer company name." },
+        "gstNumber": { "type": "string", "description": "Dealer GST tax identifier." },
+        "dailyGoalMl": { "type": "integer", "description": "Daily drinking water goal in milliliters." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update." }
+      },
+      "required": ["userId", "displayName", "email", "role", "dealerStatus", "dailyGoalMl", "createdAt", "updatedAt"]
+    },
+    "PurifierUnit": {
+      "title": "PurifierUnit",
+      "description": "Registered smart water purifier tracking TDS, pH, tank level, and 5 filter stage lifetimes.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "modelName": { "type": "string" },
+        "locationLabel": { "type": "string" },
+        "tdsIn": { "type": "integer" },
+        "tdsOut": { "type": "integer" },
+        "phLevel": { "type": "number" },
+        "tankLevelPct": { "type": "integer" },
+        "sedimentPct": { "type": "integer" },
+        "carbonPct": { "type": "integer" },
+        "roMembranePct": { "type": "integer" },
+        "uvLampPct": { "type": "integer" },
+        "mineralPct": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "modelName", "locationLabel", "tdsIn", "tdsOut", "phLevel", "tankLevelPct", "sedimentPct", "carbonPct", "roMembranePct", "uvLampPct", "mineralPct", "createdAt", "updatedAt"]
+    },
+    "WaterLog": {
+      "title": "WaterLog",
+      "description": "Daily drinking water consumption and TDS reading log.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "dateKey": { "type": "string", "description": "YYYY-MM-DD local date key." },
+        "consumedMl": { "type": "integer" },
+        "tdsOut": { "type": "integer" },
+        "tdsIn": { "type": "integer" },
+        "phLevel": { "type": "number" },
+        "note": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "dateKey", "consumedMl", "tdsOut", "tdsIn", "phLevel", "createdAt", "updatedAt"]
+    },
+    "CartItem": {
+      "title": "CartItem",
+      "description": "Persistent shopping cart item for retail or dealer bulk order.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "productId": { "type": "string" },
+        "productName": { "type": "string" },
+        "category": { "type": "string" },
+        "unitPriceInr": { "type": "integer" },
+        "mrpInr": { "type": "integer" },
+        "wholesalePriceInr": { "type": "integer" },
+        "quantity": { "type": "integer" },
+        "bulkOrder": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "productId", "productName", "category", "unitPriceInr", "mrpInr", "wholesalePriceInr", "quantity", "bulkOrder", "createdAt", "updatedAt"]
+    },
+    "OrderRecord": {
+      "title": "OrderRecord",
+      "description": "Customer retail or approved dealer bulk order.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "customerName": { "type": "string" },
+        "customerEmail": { "type": "string" },
+        "orderType": { "type": "string", "enum": ["CUSTOMER", "DEALER_BULK"] },
+        "itemsSummary": { "type": "string" },
+        "itemCount": { "type": "integer" },
+        "totalInr": { "type": "integer" },
+        "shippingAddress": { "type": "string" },
+        "paymentMethod": { "type": "string", "enum": ["RAZORPAY_TEST", "UPI_TEST", "COD"] },
+        "paymentRef": { "type": "string" },
+        "status": { "type": "string", "enum": ["PLACED", "CONFIRMED", "SHIPPED", "DELIVERED", "CANCELLED"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "customerName", "customerEmail", "orderType", "itemsSummary", "itemCount", "totalInr", "shippingAddress", "paymentMethod", "status", "createdAt", "updatedAt"]
+    },
+    "ServiceBooking": {
+      "title": "ServiceBooking",
+      "description": "Water purifier installation, filter replacement, repair, or AMC booking.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "customerName": { "type": "string" },
+        "phone": { "type": "string" },
+        "address": { "type": "string" },
+        "serviceType": { "type": "string", "enum": ["INSTALLATION", "FILTER_REPLACEMENT", "RO_REPAIR", "AMC_CHECKUP", "TDS_CALIBRATION"] },
+        "purifierModel": { "type": "string" },
+        "preferredDate": { "type": "string" },
+        "preferredSlot": { "type": "string" },
+        "notes": { "type": "string" },
+        "status": { "type": "string", "enum": ["REQUESTED", "ASSIGNED", "COMPLETED", "CANCELLED"] },
+        "technicianNote": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "customerName", "phone", "address", "serviceType", "purifierModel", "preferredDate", "preferredSlot", "status", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "UserProfile" },
+      "description": "Private user account profiles and dealer approval state."
+    },
+    "/users/{userId}/purifiers/{purifierId}": {
+      "schema": { "$ref": "PurifierUnit" },
+      "description": "Registered water purifier units and filter health readings."
+    },
+    "/users/{userId}/water_logs/{logId}": {
+      "schema": { "$ref": "WaterLog" },
+      "description": "Daily drinking water consumption and TDS quality logs."
+    },
+    "/users/{userId}/cart/{cartItemId}": {
+      "schema": { "$ref": "CartItem" },
+      "description": "Shopping cart items scoped to authenticated user."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "OrderRecord" },
+      "description": "Customer retail and dealer wholesale orders."
+    },
+    "/service_bookings/{bookingId}": {
+      "schema": { "$ref": "ServiceBooking" },
+      "description": "Service, repair, filter replacement, and installation tickets."
+    }
+  }
+}
