@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HydroPure Admin Panel</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Outfit:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">💧</div>
+      <div>
+        <h1>HydroPure <span class="badge-admin">ADMIN</span></h1>
+        <p class="subtitle">Real-time Firestore Operations Desk</p>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <span id="live-pill" class="live-pill hidden">
+        <span class="pulse-dot"></span> LIVE SYNC
+      </span>
+      <button id="theme-toggle" class="icon-btn" type="button" aria-label="Toggle dark mode">🌙</button>
+      <button id="sign-out-btn" class="btn btn-outline hidden" type="button">Sign Out</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Setup Warning Card (shown if config.js still has placeholders) -->
+    <section id="setup-card" class="card centered-card hidden">
+      <h2>Connect Firebase Web App</h2>
+      <p class="muted">
+        Add your Firebase Web App credentials in <code>web-admin/config.js</code> (or enter them below for this browser only) to connect live to project <strong>gen-lang-client-0690248993</strong>.
+      </p>
+      <ol class="steps">
+        <li>Open Firebase Console → Project Settings → Your apps → Add Web app (<code>&lt;/&gt;</code>).</li>
+        <li>Copy <code>apiKey</code>, <code>authDomain</code>, and <code>appId</code> into <code>web-admin/config.js</code> (or paste them below).</li>
+        <li>Under Authentication → Settings → Authorized domains, add your Vercel domain.</li>
+      </ol>
+      <form id="config-form" class="config-form">
+        <input id="cfg-api-key" type="text" placeholder="Firebase Web apiKey (AIza...)" required />
+        <input id="cfg-auth-domain" type="text" placeholder="authDomain (gen-lang-client-0690248993.firebaseapp.com)" required />
+        <input id="cfg-app-id" type="text" placeholder="appId (1:897018169339:web:...)" required />
+        <button class="btn btn-primary" type="submit">Save &amp; Connect</button>
+      </form>
+    </section>
+
+    <!-- Auth Gate -->
+    <section id="auth-card" class="card centered-card hidden">
+      <div class="auth-wave"></div>
+      <h2>Admin Sign In</h2>
+      <p class="muted">
+        Sign in with the verified Admin Google account to view and manage live orders, dealer approvals, and service bookings.
+      </p>
+      <p id="auth-error" class="error-text hidden"></p>
+      <button id="sign-in-btn" class="btn btn-primary btn-lg" type="button">
+        Sign in with Google
+      </button>
+    </section>
+
+    <!-- Authenticated Dashboard -->
+    <section id="dashboard" class="hidden">
+      <div class="kpi-grid">
+        <article class="kpi-card">
+          <span class="kpi-label">Total Orders</span>
+          <strong id="kpi-orders" class="kpi-value mono">0</strong>
+        </article>
+        <article class="kpi-card">
+          <span class="kpi-label">Active Revenue</span>
+          <strong id="kpi-revenue" class="kpi-value mono">₹0</strong>
+        </article>
+        <article class="kpi-card">
+          <span class="kpi-label">Pending Dealers</span>
+          <strong id="kpi-dealers" class="kpi-value mono">0</strong>
+        </article>
+        <article class="kpi-card">
+          <span class="kpi-label">Open Service Tickets</span>
+          <strong id="kpi-bookings" class="kpi-value mono">0</strong>
+        </article>
+      </div>
+
+      <div class="toolbar">
+        <div class="tabs" role="tablist">
+          <button class="tab active" data-tab="orders" role="tab" aria-selected="true">Orders</button>
+          <button class="tab" data-tab="dealers" role="tab" aria-selected="false">Dealers &amp; Users</button>
+          <button class="tab" data-tab="service" role="tab" aria-selected="false">Service Desk</button>
+        </div>
+        <input id="search-input" class="search-input" type="search" placeholder="Search order ID, name, email, or item..." />
+      </div>
+
+      <div id="sync-error" class="banner-error hidden"></div>
+
+      <div id="panel-orders" class="list-grid"></div>
+      <div id="panel-dealers" class="list-grid hidden"></div>
+      <div id="panel-service" class="list-grid hidden"></div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
